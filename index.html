@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Listas">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151614" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Listas</title>
+<style>
+:root{--bg:#f6f5f1;--sf:#fdfcf9;--tx:#1c1c1a;--mu:#67675f;--ln:#e3e1da;--ac:#3f6b5a;--on:#fff;--del:#a83a2c;--seg:#e9e7e0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#151614;--sf:#1f201d;--tx:#efeee8;--mu:#a3a39a;--ln:#31322e;--ac:#8fbfa9;--on:#10201a;--del:#ee8f80;--seg:#2a2b27}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#app{height:100%;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+input{font:inherit;color:var(--tx);width:100%;min-width:0;height:44px;padding:0 14px;border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+h1{margin:0;font-size:32px;letter-spacing:-.5px;overflow-wrap:anywhere}
+h2{margin:22px 0 2px;font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--mu)}
+header{padding:calc(env(safe-area-inset-top) + 20px) 20px 8px}
+main{flex:1;min-height:0;overflow-y:auto;padding:0 20px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.link{color:var(--ac);min-height:44px}
+.mu{color:var(--mu);font-size:15px}
+.row{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--ln)}
+.grow{flex:1;min-width:0;min-height:44px;overflow-wrap:anywhere}
+.name{display:block;font-weight:500}
+.sub{display:block;font-size:14px;color:var(--mu)}
+.done .name{text-decoration:line-through;color:var(--mu)}
+.check{width:44px;height:44px;margin-left:-10px;flex:none;display:flex;align-items:center;justify-content:center}
+.check span{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mu);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--on)}
+.done .check span{background:var(--ac);border-color:var(--ac)}
+.who{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid var(--ln);font-size:11px;font-weight:600;color:var(--mu);display:flex;align-items:center;justify-content:center}
+.pill{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--ln);border-radius:18px;font-size:15px;white-space:nowrap}
+.pill.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.primary{min-height:46px;border-radius:10px;background:var(--ac);color:var(--on);font-weight:600;text-align:center;width:100%}
+.bar{display:block;height:3px;margin-top:10px;background:var(--ln);border-radius:2px}
+.bar i{display:block;height:3px;border-radius:2px;background:var(--ac)}
+.listbtn{display:block;width:100%;padding:14px 0;border-bottom:1px solid var(--ln)}
+.addbar{padding:10px 16px;border-top:1px solid var(--ln);background:var(--sf)}
+.addbar form{display:flex;gap:10px}
+.addbar .primary{width:44px;min-height:44px;flex:none;font-size:24px;font-weight:400}
+.addbar.alone{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+nav{display:flex;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--ln);background:var(--sf)}
+nav button{flex:1;text-align:center;min-height:48px;font-size:12px;font-weight:600;color:var(--mu)}
+nav button.on{color:var(--ac)}
+.seg{display:flex;padding:3px;border-radius:10px;background:var(--seg);margin-top:14px}
+.seg button{flex:1;min-height:38px;text-align:center;border-radius:8px;font-size:15px;font-weight:600;color:var(--mu)}
+.seg button.on{background:var(--sf);color:var(--tx)}
+.empty{margin:48px 0;text-align:center;color:var(--mu)}
+#sheet{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.35);z-index:2}
+#sheet.open{display:flex}
+#sheet form{width:100%;max-width:560px;max-height:90dvh;overflow-y:auto;margin:0 auto;padding:8px 20px calc(env(safe-area-inset-bottom) + 20px);border-radius:18px 18px 0 0;background:var(--sf);display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+label input{font-size:17px}
+#toast{position:fixed;left:16px;right:16px;bottom:150px;max-width:528px;margin:0 auto;display:none;padding:12px 16px;border-radius:12px;background:var(--tx);color:var(--bg);font-size:15px;z-index:3}
+#toast button{margin-left:16px;font-weight:700}
+#offline{display:none;text-align:center;padding:calc(env(safe-area-inset-top) + 4px) 12px 4px;font-size:13px;background:var(--seg);color:var(--mu)}
+.auth{padding-top:calc(env(safe-area-inset-top) + 56px);display:flex;flex-direction:column;gap:14px}
+.auth form{display:flex;flex-direction:column;gap:12px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div id="offline">Sem conexão. As mudanças serão enviadas depois.</div>
+<div id="app"><main><p class="empty">Carregando…</p></main></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status"></div>
+
+<script type="module">
+const V = "13.5.1", CDN = `https://www.gstatic.com/firebasejs/${V}/`;
+const { initializeApp } = await import(CDN + "firebase-app.js");
+const A = await import(CDN + "firebase-auth.js");
+const F = await import(CDN + "firebase-firestore.js");
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDHv1VI1d_GiTq6LoCIEyd_OrO_ML6udeM",
+  authDomain: "lista-casa-6d6bf.firebaseapp.com",
+  projectId: "lista-casa-6d6bf",
+  storageBucket: "lista-casa-6d6bf.firebasestorage.app",
+  messagingSenderId: "85268859690",
+  appId: "1:85268859690:web:0faf83e82b3b420bdb6c53"
+};
+const app = initializeApp(firebaseConfig);
+const auth = A.getAuth(app);
+auth.languageCode = "pt-BR";
+let db;
+try {
+  db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+} catch (e) { db = F.getFirestore(app); }
+
+const CATS = ["Hortifruti", "Laticínios", "Carnes", "Mercearia", "Limpeza", "Bebidas", "Outros"];
+const LOCS = ["Geladeira", "Freezer", "Despensa"];
+const GUESS = { banana: "Hortifruti", tomate: "Hortifruti", cebola: "Hortifruti", alface: "Hortifruti", uva: "Hortifruti", batata: "Hortifruti", leite: "Laticínios", queijo: "Laticínios", iogurte: "Laticínios", manteiga: "Laticínios", frango: "Carnes", carne: "Carnes", peru: "Carnes", tender: "Carnes", arroz: "Mercearia", "feijão": "Mercearia", "café": "Mercearia", "macarrão": "Mercearia", "açúcar": "Mercearia", panetone: "Mercearia", detergente: "Limpeza", esponja: "Limpeza", suco: "Bebidas", espumante: "Bebidas", refrigerante: "Bebidas", cerveja: "Bebidas" };
+
+const $app = document.getElementById("app"), $sheet = document.getElementById("sheet"), $toast = document.getElementById("toast"), $off = document.getElementById("offline");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const net = () => { $off.style.display = navigator.onLine ? "none" : "block"; };
+addEventListener("online", net); addEventListener("offline", net); net();
+
+let me = null, lists = [], items = {}, unsubs = {}, stopLists = null;
+let view = { screen: "home", id: null, pantry: null, tab: "tem" };
+let authMode = "login", toastTimer, undoFn = null;
+
+/* ---------- utilidades ---------- */
+function toast(text, undo) {
+  clearTimeout(toastTimer);
+  undoFn = undo || null;
+  $toast.innerHTML = esc(text) + (undo ? '<button data-undo>Desfazer</button>' : "");
+  $toast.style.display = "block";
+  toastTimer = setTimeout(() => { $toast.style.display = "none"; }, 4000);
+}
+$toast.onclick = (e) => { if (e.target.closest("[data-undo]") && undoFn) { undoFn(); $toast.style.display = "none"; } };
+// As gravações não são aguardadas: sem internet elas só "terminam" quando a conexão volta.
+const save = (p) => p.catch((e) => toast(e.code === "permission-denied" ? "Sem permissão para isso." : "Não foi possível salvar."));
+const listRef = (id) => F.doc(db, "listas", id);
+const itemRef = (lid, id) => F.doc(db, "listas", lid, "itens", id);
+const itemsCol = (lid) => F.collection(db, "listas", lid, "itens");
+const initial = () => (me.displayName || me.email).charAt(0).toUpperCase();
+const stamp = () => ({ por: initial(), atualizadoEm: Date.now() });
+const byTime = (a, b) => (a.criadoEm || 0) - (b.criadoEm || 0);
+const histKey = () => "hist:" + me.uid;
+const history_ = () => { try { return JSON.parse(localStorage.getItem(histKey())) || []; } catch (e) { return []; } };
+const remember = (n) => { try { localStorage.setItem(histKey(), JSON.stringify([n, ...history_().filter((x) => x.toLowerCase() !== n.toLowerCase())].slice(0, 40))); } catch (e) {} };
+
+/* ---------- sessão ---------- */
+A.onAuthStateChanged(auth, async (user) => {
+  stopAll();
+  closeSheet();
+  me = user;
+  view = { screen: "home", id: null, pantry: null, tab: "tem" };
+  if (!user) return renderAuth();
+  if (!user.emailVerified) return renderVerify();
+  // Logo após confirmar o e-mail, o crachá de acesso antigo ainda diz "não confirmado".
+  try { if (!(await user.getIdTokenResult()).claims.email_verified) await user.getIdToken(true); } catch (e) {}
+  if (me === user) start();
+});
+
+function stopAll() {
+  stopLists?.(); stopLists = null;
+  Object.values(unsubs).forEach((u) => u()); unsubs = {}; lists = []; items = {};
+}
+
+function start() {
+  render();
+  const q = F.query(F.collection(db, "listas"), F.where("membros", "array-contains", me.email));
+  stopLists = F.onSnapshot(q, (snap) => {
+    lists = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTime);
+    const ids = new Set(lists.map((l) => l.id));
+    Object.keys(unsubs).filter((id) => !ids.has(id)).forEach((id) => { unsubs[id](); delete unsubs[id]; delete items[id]; });
+    lists.forEach((l) => watchItems(l.id));
+    if (view.screen === "list" && !ids.has(view.id)) { view = { ...view, screen: "home", id: null }; closeSheet(); render(); }
+    else refresh();
+  }, () => toast("Não foi possível carregar. Confira as regras do Firestore."));
+}
+
+// Numa lista recém-criada o servidor pode ainda não conhecê-la: tenta de novo em instantes.
+function watchItems(id, tries = 0) {
+  if (unsubs[id]) return;
+  const uid = me.uid;
+  unsubs[id] = F.onSnapshot(itemsCol(id), (s) => {
+    items[id] = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTime);
+    refresh();
+  }, () => {
+    delete unsubs[id];
+    if (tries < 5) setTimeout(() => { if (me?.uid === uid && lists.some((l) => l.id === id)) watchItems(id, tries + 1); }, 1500 * (tries + 1));
+  });
+}
+
+/* ---------- telas ---------- */
+function renderAuth() {
+  const novo = authMode === "signup";
+  $app.innerHTML = `<main class="auth">
+    <h1>${novo ? "Criar conta" : "Listas"}</h1>
+    <form data-form="auth">
+      ${novo ? '<label>Seu nome<input name="nome" autocomplete="name" required></label>' : ""}
+      <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
+      <label>Senha<input name="senha" type="password" minlength="6" autocomplete="${novo ? "new-password" : "current-password"}" required></label>
+      <button class="primary">${novo ? "Criar conta" : "Entrar"}</button>
+    </form>
+    <button class="link center" data-act="mode">${novo ? "Já tenho conta" : "Criar uma conta"}</button>
+    ${novo ? "" : '<button class="link center" data-act="reset">Esqueci a senha</button>'}
+  </main>`;
+}
+
+function renderVerify() {
+  $app.innerHTML = `<main class="auth">
+    <h1>Confirme seu e-mail</h1>
+    <p>Enviamos um link para <b>${esc(me.email)}</b>. Abra o link e volte aqui. Veja também o spam.</p>
+    <button class="primary" data-act="verified">Já confirmei</button>
+    <button class="link center" data-act="resend">Enviar de novo</button>
+    <button class="link center" data-act="logout">Sair</button>
+  </main>`;
+}
+
+const nav = () => `<nav>
+  <button data-act="home" class="${view.screen === "home" ? "on" : ""}">Listas</button>
+  <button data-act="pantry" class="${view.screen === "pantry" ? "on" : ""}">Dispensa</button>
+</nav>`;
+
+const pantries = () => lists.filter((l) => l.tipo === "dispensa");
+const curPantry = () => pantries().find((l) => l.id === view.pantry) || pantries()[0];
+const curList = () => lists.find((l) => l.id === view.id);
+
+function addBar(label, alone) {
+  return `<div class="addbar${alone ? " alone" : ""}"><div class="chips" id="sug"></div>
+    <form data-form="add"><input name="item" aria-label="${label}" placeholder="${label}" autocomplete="off" enterkeyhint="done"><button class="primary" aria-label="Adicionar">+</button></form></div>`;
+}
+
+// Monta a moldura da tela. O conteúdo que muda em tempo real é preenchido por refresh(),
+// para o que você está digitando não se perder quando o outro mexe na lista.
+function render() {
+  if (view.screen === "home") {
+    $app.innerHTML = `<header><div class="top"><h1>Listas</h1><button class="link" data-act="account">Conta</button></div></header>
+      <main id="content"></main>${nav()}`;
+  } else if (view.screen === "list") {
+    $app.innerHTML = `<header><div class="top"><button class="link" data-act="home">‹ Listas</button><button class="link" data-act="share" data-id="${esc(view.id)}">Compartilhar</button></div>
+      <h1 id="title"></h1><div class="mu" id="subtitle"></div></header><main id="content"></main>${addBar("Adicionar item", true)}`;
+  } else {
+    $app.innerHTML = `<header><div class="top"><h1>Dispensa</h1><button class="link" id="shareP" data-act="share">Compartilhar</button></div>
+      <div id="ptop"></div></header><main id="content"></main><div id="pbar">${addBar("Adicionar na dispensa")}</div>${nav()}`;
+  }
+  refresh();
+}
+
+function refresh() {
+  if (!me?.emailVerified) return;
+  const $c = document.getElementById("content");
+  if (!$c) return;
+  if (view.screen === "home") return refreshHome($c);
+  if (view.screen === "list") return refreshList($c);
+  refreshPantry($c);
+}
+
+function refreshHome($c) {
+  const compras = lists.filter((l) => l.tipo === "compras");
+  const block = (title, arr) => !arr.length ? "" : `<h2>${title}</h2>` + arr.map((l) => {
+    const all = items[l.id] || [], done = all.filter((i) => i.feito).length, left = all.length - done;
+    return `<button class="listbtn" data-act="open" data-id="${esc(l.id)}">
+      <span class="top" style="min-height:0"><span>${esc(l.nome)}</span><span class="mu">${left === 1 ? "1 item" : left + " itens"}</span></span>
+      <span class="bar"><i style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></i></span></button>`;
+  }).join("");
+  $c.innerHTML = (compras.length ? "" : '<p class="empty">Nenhuma lista ainda.</p>')
+    + block("Compartilhadas", compras.filter((l) => l.membros.length > 1))
+    + block("Minhas", compras.filter((l) => l.membros.length === 1))
+    + '<p style="margin-top:24px"><button class="primary" data-act="newlist">Nova lista</button></p>';
+}
+
+function suggestions(current) {
+  const have = new Set(current.map((i) => i.nome.toLowerCase()));
+  const $s = document.getElementById("sug");
+  if ($s) $s.innerHTML = history_().filter((n) => !have.has(n.toLowerCase())).slice(0, 6).map((n) => `<button class="pill" data-act="sug" data-name="${esc(n)}">+ ${esc(n)}</button>`).join("");
+}
+
+function refreshList($c) {
+  const l = curList();
+  if (!l) return;
+  const all = items[l.id] || [];
+  document.getElementById("title").textContent = l.nome;
+  document.getElementById("subtitle").textContent = l.membros.length > 1 ? `Compartilhada com ${l.membros.length - 1} ${l.membros.length === 2 ? "pessoa" : "pessoas"}` : "Só você vê";
+  $c.innerHTML = !all.length ? '<p class="empty">Lista vazia. Adicione o primeiro item abaixo.</p>' : CATS.map((cat) => {
+    const g = all.filter((i) => (CATS.includes(i.categoria) ? i.categoria : "Outros") === cat).sort((a, b) => !!a.feito - !!b.feito);
+    return !g.length ? "" : `<h2>${cat}</h2>` + g.map((i) => `<div class="row${i.feito ? " done" : ""}">
+      <button class="check" data-act="toggle" data-id="${esc(i.id)}" aria-label="${i.feito ? "Desmarcar" : "Riscar"} ${esc(i.nome)}"><span>${i.feito ? "✓" : ""}</span></button>
+      <button class="grow" data-act="edit" data-id="${esc(i.id)}"><span class="name">${esc(i.nome)}</span><span class="sub">${esc(i.obs)}</span></button>
+      <span class="mu">${esc(i.qtd)}</span><span class="who">${esc(i.por)}</span></div>`).join("");
+  }).join("");
+  suggestions(all);
+}
+
+function refreshPantry($c) {
+  const p = curPantry(), $top = document.getElementById("ptop"), $bar = document.getElementById("pbar"), $share = document.getElementById("shareP");
+  $bar.style.display = p && view.tab === "tem" ? "" : "none";
+  $share.style.display = p ? "" : "none";
+  if (!p) {
+    $top.innerHTML = "";
+    $c.innerHTML = `<p class="empty">Ainda não há dispensa. Se a outra pessoa já criou, peça para ela compartilhar com <b>${esc(me.email)}</b>.</p><button class="primary" data-act="newpantry">Criar dispensa</button>`;
+    return;
+  }
+  view.pantry = p.id;
+  $share.dataset.id = p.id;
+  const all = items[p.id] || [], tem = all.filter((i) => i.status !== "acabou"), out = all.filter((i) => i.status === "acabou");
+  const isTem = view.tab === "tem", shown = isTem ? tem : out;
+  $top.innerHTML = (pantries().length > 1 ? `<div class="chips" style="margin-top:10px">${pantries().map((x, n) => `<button class="pill${x.id === p.id ? " on" : ""}" data-act="pick" data-id="${esc(x.id)}">Dispensa ${n + 1}</button>`).join("")}</div>` : "")
+    + `<div class="seg"><button data-act="tab" data-tab="tem" class="${isTem ? "on" : ""}">Tem · ${tem.length}</button><button data-act="tab" data-tab="acabou" class="${isTem ? "" : "on"}">Acabou · ${out.length}</button></div>
+    <div class="sub" style="margin-top:10px">${isTem ? "O que tem em casa" : "O que acabou e precisa repor"}</div>`;
+  $c.innerHTML = !shown.length ? `<p class="empty">${isTem ? "Nada na dispensa ainda." : "Nada acabou por enquanto."}</p>` : LOCS.map((loc) => {
+    const g = shown.filter((i) => (LOCS.includes(i.local) ? i.local : "Despensa") === loc);
+    return !g.length ? "" : `<h2>${loc}</h2>` + g.map((i) => `<div class="row">
+      <button class="grow" data-act="edit" data-id="${esc(i.id)}"><span class="name">${esc(i.nome)}</span><span class="sub">${esc(i.qtd)}</span></button>
+      ${isTem ? `<button class="pill" data-act="out" data-id="${esc(i.id)}">Dar baixa</button>`
+        : `<button class="link mu" data-act="back" data-id="${esc(i.id)}">Repor</button><button class="pill on" data-act="buy" data-id="${esc(i.id)}">+ Lista</button>`}</div>`).join("");
+  }).join("");
+  suggestions(all);
+}
+
+/* ---------- ações ---------- */
+function createList(nome, tipo) {
+  const ref = F.doc(F.collection(db, "listas"));
+  save(F.setDoc(ref, { nome, tipo, dono: me.email, membros: [me.email], criadoEm: Date.now() }));
+  return ref.id;
+}
+
+function addItem(name) {
+  const nome = cap(name.trim()).slice(0, 80);
+  const l = view.screen === "list" ? curList() : curPantry();
+  if (!nome || !l) return;
+  remember(nome);
+  const base = { nome, qtd: "", criadoEm: Date.now(), ...stamp() };
+  const data = l.tipo === "dispensa" ? { ...base, local: "Despensa", status: "tem" }
+    : { ...base, obs: "", feito: false, categoria: GUESS[nome.toLowerCase().split(" ")[0]] || "Outros" };
+  const ref = F.doc(itemsCol(l.id));
+  save(F.setDoc(ref, data));
+  if (l.tipo === "dispensa") itemSheet(l, { id: ref.id, ...data });
+}
+
+function buy(listId, item) {
+  const already = (items[listId] || []).some((i) => !i.feito && i.nome.toLowerCase() === item.nome.toLowerCase());
+  if (!already) save(F.setDoc(F.doc(itemsCol(listId)), { nome: item.nome, qtd: "", obs: "", feito: false, categoria: GUESS[item.nome.toLowerCase().split(" ")[0]] || "Outros", criadoEm: Date.now(), ...stamp() }));
+  toast(already ? "Já está na lista." : "Adicionado à lista.");
+}
+
+/* ---------- folhas (edição, nova lista, compartilhar, conta) ---------- */
+let sheetSubmit = null, sheetClick = null;
+function openSheet(title, body, onSubmit, onClick) {
+  sheetSubmit = onSubmit; sheetClick = onClick;
+  $sheet.innerHTML = `<form><div class="top"><h1 style="font-size:20px">${esc(title)}</h1><button type="button" class="link" data-close>Fechar</button></div>${body}</form>`;
+  $sheet.classList.add("open");
+}
+function closeSheet() { $sheet.classList.remove("open"); $sheet.innerHTML = ""; sheetSubmit = sheetClick = null; }
+$sheet.addEventListener("submit", (e) => { e.preventDefault(); sheetSubmit?.(new FormData(e.target)); });
+$sheet.addEventListener("click", (e) => {
+  if (e.target === $sheet || e.target.closest("[data-close]")) return closeSheet();
+  const b = e.target.closest("[data-s]");
+  if (!b) return;
+  if (b.dataset.s === "chip") {
+    b.parentElement.querySelectorAll(".pill").forEach((x) => x.classList.toggle("on", x === b));
+    return;
+  }
+  sheetClick?.(b);
+});
+const chips = (opts, sel) => `<div class="wrap">${opts.map((o) => `<button type="button" class="pill${o === sel ? " on" : ""}" data-s="chip" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+const chosen = () => $sheet.querySelector('[data-s="chip"].on')?.dataset.v;
+
+function itemSheet(l, i) {
+  const isP = l.tipo === "dispensa";
+  openSheet("Editar item",
+    `<label>Nome<input name="nome" value="${esc(i.nome)}" maxlength="80"></label>
+     <label>Quantidade (opcional)<input name="qtd" value="${esc(i.qtd)}" maxlength="30"></label>
+     ${isP ? "" : `<label>Observação<input name="obs" value="${esc(i.obs)}" maxlength="200"></label>`}
+     ${chips(isP ? LOCS : CATS, isP ? i.local : i.categoria)}
+     <button class="primary">Salvar</button>
+     <button type="button" class="center" style="min-height:44px;color:var(--del)" data-s="del">Apagar item</button>`,
+    (f) => {
+      const data = { qtd: f.get("qtd").trim(), ...stamp() };
+      if (f.get("nome").trim()) data.nome = f.get("nome").trim();
+      if (isP) data.local = chosen() || "Despensa";
+      else { data.obs = f.get("obs").trim(); data.categoria = chosen() || "Outros"; }
+      save(F.updateDoc(itemRef(l.id, i.id), data));
+      closeSheet();
+    },
+    () => { save(F.deleteDoc(itemRef(l.id, i.id))); closeSheet(); });
+}
+
+function shareSheet(id) {
+  const l = lists.find((x) => x.id === id);
+  if (!l) return;
+  const owner = l.dono === me.email, isP = l.tipo === "dispensa";
+  openSheet("Compartilhar",
+    `${l.membros.map((m) => `<div class="row"><span class="grow" style="min-height:0">${esc(m)}${m === l.dono ? ' <span class="mu">(criou)</span>' : ""}</span>
+       ${owner && m !== me.email ? `<button type="button" class="link" data-s="rm" data-v="${esc(m)}">Remover</button>` : ""}</div>`).join("")}
+     ${owner ? `<label>E-mail de quem vai ter acesso<input name="email" type="email" autocapitalize="off"></label><button class="primary">Dar acesso</button>
+       <p class="mu" style="margin:0">A pessoa precisa criar a conta no app com esse mesmo e-mail e confirmá-lo.</p>
+       <button type="button" class="center" style="min-height:44px;color:var(--del)" data-s="delete">Apagar ${isP ? "dispensa" : "lista"}</button>`
+      : `<button type="button" class="center" style="min-height:44px;color:var(--del)" data-s="leave">Sair ${isP ? "da dispensa" : "da lista"}</button>`}`,
+    (f) => {
+      const email = (f.get("email") || "").trim().toLowerCase();
+      if (!email) return;
+      save(F.updateDoc(listRef(l.id), { membros: F.arrayUnion(email) }));
+      closeSheet(); toast("Acesso dado a " + email);
+    },
+    async (b) => {
+      const act = b.dataset.s;
+      if (act === "rm" && confirm(`Remover o acesso de ${b.dataset.v}?`)) { save(F.updateDoc(listRef(l.id), { membros: F.arrayRemove(b.dataset.v) })); closeSheet(); }
+      if (act === "leave" && confirm("Sair? Você deixa de ver os itens.")) { save(F.updateDoc(listRef(l.id), { membros: F.arrayRemove(me.email) })); closeSheet(); }
+      if (act === "delete" && confirm(`Apagar "${l.nome}" e todos os itens, para todo mundo? Não dá para desfazer.`)) {
+        closeSheet();
+        const batch = F.writeBatch(db);
+        (items[l.id] || []).slice(0, 499).forEach((i) => batch.delete(itemRef(l.id, i.id)));
+        save(batch.commit());
+        save(F.deleteDoc(listRef(l.id)));
+      }
+    });
+}
+
+/* ---------- eventos ---------- */
+$app.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, f = new FormData(form);
+  if (form.dataset.form === "add") {
+    const input = form.querySelector("input");
+    const name = input.value; input.value = "";
+    return addItem(name);
+  }
+  const email = f.get("email").trim().toLowerCase(), senha = f.get("senha");
+  try {
+    if (authMode === "signup") {
+      const { user } = await A.createUserWithEmailAndPassword(auth, email, senha);
+      await A.updateProfile(user, { displayName: f.get("nome").trim() });
+      await A.sendEmailVerification(user);
+    } else await A.signInWithEmailAndPassword(auth, email, senha);
+  } catch (err) {
+    toast({ "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/email-already-in-use": "Esse e-mail já tem conta.", "auth/weak-password": "A senha precisa de 6 caracteres ou mais.", "auth/network-request-failed": "Sem conexão." }[err.code] || "Não deu certo (" + err.code + ").");
+  }
+});
+
+$app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const { act, id } = b.dataset;
+  const l = view.screen === "list" ? curList() : view.screen === "pantry" ? curPantry() : null;
+  const item = l && (items[l.id] || []).find((i) => i.id === id);
+  if (act === "mode") { authMode = authMode === "login" ? "signup" : "login"; renderAuth(); }
+  else if (act === "reset") {
+    const email = $app.querySelector('[name="email"]').value.trim();
+    if (!email) return toast("Escreva seu e-mail primeiro.");
+    try { await A.sendPasswordResetEmail(auth, email); toast("Se houver conta, enviamos o link por e-mail."); } catch (err) { toast("Não deu certo (" + err.code + ")."); }
+  }
+  else if (act === "verified") {
+    try {
+      await A.reload(me);
+      if (!auth.currentUser.emailVerified) return toast("Ainda não foi confirmado.");
+      await auth.currentUser.getIdToken(true);
+      me = auth.currentUser; render(); start();
+    } catch (err) { toast("Não deu certo. Tente de novo."); }
+  }
+  else if (act === "resend") { try { await A.sendEmailVerification(me); toast("Enviado."); } catch (err) { toast("Espere um pouco e tente de novo."); } }
+  else if (act === "logout") A.signOut(auth);
+  else if (act === "home" || act === "pantry") { view = { ...view, screen: act, id: null }; render(); }
+  else if (act === "open") { view = { ...view, screen: "list", id }; render(); }
+  else if (act === "tab") { view.tab = b.dataset.tab; refresh(); }
+  else if (act === "pick") { view.pantry = id; refresh(); }
+  else if (act === "sug") addItem(b.dataset.name);
+  else if (act === "share") shareSheet(id);
+  else if (act === "newpantry") createList("Dispensa", "dispensa");
+  else if (act === "newlist") openSheet("Nova lista", '<label>Nome<input name="nome" maxlength="60" required></label><button class="primary">Criar</button>',
+    (f) => { const n = f.get("nome").trim(); if (!n) return; view = { ...view, screen: "list", id: createList(n, "compras") }; closeSheet(); render(); });
+  else if (act === "account") openSheet("Conta", `<p style="margin:0">${esc(me.displayName)}<br><span class="mu">${esc(me.email)}</span></p><button type="button" class="primary" data-s="out">Sair da conta</button>`, null, () => { closeSheet(); A.signOut(auth); });
+  else if (!item) return;
+  else if (act === "toggle") save(F.updateDoc(itemRef(l.id, id), { feito: !item.feito, ...stamp() }));
+  else if (act === "edit") itemSheet(l, item);
+  else if (act === "out") {
+    save(F.updateDoc(itemRef(l.id, id), { status: "acabou", ...stamp() }));
+    toast(item.nome + " foi para Acabou", () => save(F.updateDoc(itemRef(l.id, id), { status: "tem", ...stamp() })));
+  }
+  else if (act === "back") save(F.updateDoc(itemRef(l.id, id), { status: "tem", ...stamp() }));
+  else if (act === "buy") {
+    const compras = lists.filter((x) => x.tipo === "compras");
+    if (!compras.length) return toast("Crie uma lista de compras primeiro.");
+    if (compras.length === 1) return buy(compras[0].id, item);
+    openSheet("Em qual lista?", compras.map((x) => `<button type="button" class="row grow" data-s="to" data-v="${esc(x.id)}">${esc(x.nome)}</button>`).join(""), null,
+      (c) => { closeSheet(); buy(c.dataset.v, item); });
+  }
+});
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
