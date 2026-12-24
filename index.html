@@ -52,6 +52,9 @@ nav button.on{color:var(--ac)}
 .seg{display:flex;padding:3px;border-radius:10px;background:var(--seg);margin-top:14px}
 .seg button{flex:1;min-height:38px;text-align:center;border-radius:8px;font-size:15px;font-weight:600;color:var(--mu)}
 .seg button.on{background:var(--sf);color:var(--tx)}
+.market .row{width:100%;min-height:64px;gap:14px;font-size:19px}
+.market .row>span:first-child{width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid var(--mu);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--on)}
+.market .row.done>span:first-child{background:var(--ac);border-color:var(--ac)}
 .empty{margin:48px 0;text-align:center;color:var(--mu)}
 #sheet{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.35);z-index:2}
 #sheet.open{display:flex}
@@ -221,7 +224,8 @@ function render() {
       <main id="content"></main>${nav()}`;
   } else if (view.screen === "list") {
     $app.innerHTML = `<header><div class="top"><button class="link" data-act="home">‹ Listas</button><button class="link" data-act="share" data-id="${esc(view.id)}">Compartilhar</button></div>
-      <h1 id="title"></h1><div class="mu" id="subtitle"></div></header><main id="content"></main>${addBar("Adicionar item", true)}`;
+      <h1 id="title"></h1><div class="mu" id="subtitle"></div>
+      <button class="pill${view.market ? " on" : ""}" style="margin-top:12px" data-act="market">${view.market ? "Sair do modo mercado" : "Estou no mercado"}</button></header><main id="content"></main>${addBar("Adicionar item", true)}`;
   } else {
     $app.innerHTML = `<header><div class="top"><h1>Dispensa</h1><button class="link" id="shareP" data-act="share">Compartilhar</button></div>
       <div id="ptop"></div></header><main id="content"></main><div id="pbar">${addBar("Adicionar na dispensa")}</div>${nav()}`;
@@ -264,6 +268,10 @@ function refreshList($c) {
   const all = items[l.id] || [];
   document.getElementById("title").textContent = l.nome;
   document.getElementById("subtitle").textContent = l.membros.length > 1 ? `Compartilhada com ${l.membros.length - 1} ${l.membros.length === 2 ? "pessoa" : "pessoas"}` : "Só você vê";
+  if (view.market) {
+    refreshMarket($c, all);
+    return suggestions(all);
+  }
   $c.innerHTML = !all.length ? '<p class="empty">Lista vazia. Adicione o primeiro item abaixo.</p>' : CATS.map((cat) => {
     const g = all.filter((i) => (CATS.includes(i.categoria) ? i.categoria : "Outros") === cat).sort((a, b) => !!a.feito - !!b.feito);
     return !g.length ? "" : `<h2>${cat}</h2>` + g.map((i) => `<div class="row${i.feito ? " done" : ""}">
@@ -273,6 +281,52 @@ function refreshList($c) {
   }).join("");
   suggestions(all);
 }
+
+// Modo mercado: a linha inteira marca o item, que sai do que falta e vai para "No carrinho".
+function refreshMarket($c, all) {
+  const falta = all.filter((i) => !i.feito), pego = all.filter((i) => i.feito);
+  const row = (i) => `<button class="row${i.feito ? " done" : ""}" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.feito}">
+    <span>${i.feito ? "✓" : ""}</span><span class="grow" style="min-height:0"><span class="name">${esc(i.nome)}</span><span class="sub">${esc(i.obs)}</span></span>
+    <span class="mu">${esc(i.qtd)}</span>${i.feito ? `<span class="who">${esc(i.por)}</span>` : ""}</button>`;
+  document.getElementById("subtitle").textContent = `${pego.length} de ${all.length} no carrinho`;
+  $c.innerHTML = '<div class="market">' + CATS.map((cat) => {
+    const g = falta.filter((i) => (CATS.includes(i.categoria) ? i.categoria : "Outros") === cat);
+    return g.length ? `<h2>${cat}</h2>` + g.map(row).join("") : "";
+  }).join("")
+    + (falta.length ? "" : `<p class="empty">${all.length ? "Tudo no carrinho." : "Lista vazia."}</p>`)
+    + (pego.length ? `<h2>No carrinho</h2>${pego.map(row).join("")}<p style="margin-top:24px"><button class="primary" data-act="finish">Finalizar compra</button></p>` : "")
+    + "</div>";
+}
+
+function finishSheet(l) {
+  openSheet("Finalizar compra",
+    `<p style="margin:0">Os itens do carrinho saem desta lista. O que ficou faltando continua.</p>
+     ${curPantry() ? '<button type="button" class="primary" data-s="stock">Finalizar e repor na dispensa</button>' : ""}
+     <button type="button" class="pill" style="min-height:46px;text-align:center" data-s="clear">${curPantry() ? "Só tirar da lista" : "Finalizar"}</button>`,
+    null,
+    (b) => {
+      const pego = (items[l.id] || []).filter((i) => i.feito);
+      if (b.dataset.s === "stock") {
+        const p = curPantry(), nomes = new Set(pego.map((i) => i.nome.toLowerCase()));
+        (items[p.id] || []).filter((i) => i.status === "acabou" && nomes.has(i.nome.toLowerCase()))
+          .forEach((i) => save(F.updateDoc(itemRef(p.id, i.id), { status: "tem", ...stamp() })));
+      }
+      pego.forEach((i) => save(F.deleteDoc(itemRef(l.id, i.id))));
+      closeSheet();
+      view.market = false; keepAwake(); render();
+      toast("Compra finalizada.");
+    });
+}
+
+// Mantém a tela acesa no mercado, quando o aparelho permite.
+let wake = null;
+async function keepAwake() {
+  try {
+    if (view.market && view.screen === "list" && !document.hidden) wake = await navigator.wakeLock?.request("screen");
+    else { await wake?.release(); wake = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", keepAwake);
 
 function refreshPantry($c) {
   const p = curPantry(), $top = document.getElementById("ptop"), $bar = document.getElementById("pbar"), $share = document.getElementById("shareP");
@@ -442,8 +496,10 @@ $app.addEventListener("click", async (e) => {
   }
   else if (act === "resend") { try { await A.sendEmailVerification(me); toast("Enviado."); } catch (err) { toast("Espere um pouco e tente de novo."); } }
   else if (act === "logout") A.signOut(auth);
-  else if (act === "home" || act === "pantry") { view = { ...view, screen: act, id: null }; render(); }
-  else if (act === "open") { view = { ...view, screen: "list", id }; render(); }
+  else if (act === "home" || act === "pantry") { view = { ...view, screen: act, id: null, market: false }; keepAwake(); render(); }
+  else if (act === "open") { view = { ...view, screen: "list", id, market: false }; render(); }
+  else if (act === "market") { view.market = !view.market; keepAwake(); render(); }
+  else if (act === "finish") finishSheet(curList());
   else if (act === "tab") { view.tab = b.dataset.tab; refresh(); }
   else if (act === "pick") { view.pantry = id; refresh(); }
   else if (act === "sug") addItem(b.dataset.name);
